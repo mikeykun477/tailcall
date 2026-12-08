@@ -21,11 +21,18 @@ import { chromium } from "playwright-core";
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mkdirSync, writeFileSync, renameSync, readdirSync } from "node:fs";
+import { mkdirSync, writeFileSync, renameSync, readdirSync, readFileSync } from "node:fs";
 
 const BASE = (process.env.DEMO_URL ?? "https://mikeykun477.github.io/tailcall/").replace(/\/?$/, "/");
-const A = process.env.BURNER_A_B64;
-const B = process.env.BURNER_B_B64;
+function burnerB64(b64Env, fileEnv) {
+  if (process.env[b64Env]) return process.env[b64Env];
+  const p = process.env[fileEnv];
+  if (!p) return undefined;
+  const bytes = JSON.parse(readFileSync(p, "utf8"));
+  return Buffer.from(Uint8Array.from(bytes)).toString("base64");
+}
+const A = burnerB64("BURNER_A_B64", "BURNER_A_FILE");
+const B = burnerB64("BURNER_B_B64", "BURNER_B_FILE");
 const SHORT_MARKET = process.env.SHORT_MARKET;
 if (!A || !B || !SHORT_MARKET) {
   console.error("Missing BURNER_A_B64, BURNER_B_B64 or SHORT_MARKET env");
@@ -55,9 +62,12 @@ const context = await browser.newContext({
 const page = await context.newPage();
 
 async function useBurner(b64) {
-  await page.addInitScript((v) => {
-    window.localStorage.setItem("tailcall.burner.v1", v);
-  }, b64);
+  // Set localStorage directly (NOT addInitScript — an init script would
+  // re-apply wallet A on every reload and silently undo the B switch),
+  // then reload so the app re-reads the burner keypair on mount.
+  await page.goto(`${BASE}#/`, { waitUntil: "domcontentloaded" }).catch(() => {});
+  await page.evaluate((v) => window.localStorage.setItem("tailcall.burner.v1", v), b64);
+  await page.reload({ waitUntil: "domcontentloaded" }).catch(() => {});
 }
 
 try {
@@ -84,7 +94,16 @@ try {
   await page.selectOption('[data-testid="duration-select"]', "3600");
   mark("Create a measurable question in under a minute. Settled by Pyth.");
   await page.click('[data-testid="submit-create"]');
-  await page.waitForFunction(() => window.location.hash.includes("/market/"), { timeout: 90_000 });
+  try {
+    await page.waitForFunction(() => window.location.hash.includes("/market/"), undefined, { timeout: 120_000 });
+  } catch (e) {
+    const toasts = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-testid="tx-toast"]')].map((el) => el.textContent),
+    );
+    console.log("CREATE FAILED. Toasts:", JSON.stringify(toasts));
+    await page.screenshot({ path: join(OUT, "create-failed.png") });
+    throw e;
+  }
   await pause(2500);
 
   // 4) Bet YES on the new market (wallet A)
@@ -96,16 +115,24 @@ try {
   await page.waitForSelector('[data-testid="tx-toast"] .toast-success', { timeout: 90_000 });
   await pause(2500);
 
-  // 5) Short-deadline market: wallet B bets NO, then settle + claim
+  // 5) Short-deadline market: wallet A bets YES, wallet B bets NO, then settle + claim
   await page.goto(`${BASE}#/market/${SHORT_MARKET}`, { waitUntil: "networkidle" }).catch(() => {});
   await page.waitForSelector('[data-testid="place-bet"]', { timeout: 60_000 });
-  mark("A second wallet takes the other side. No market maker needed.");
-  await pause(3000);
+  mark("On the 3-minute market, wallet A backs YES…");
+  await page.click('[data-testid="bet-yes"]');
+  await page.fill('[data-testid="bet-amount"]', "0.2");
+  await page.click('[data-testid="place-bet"]');
+  await page.waitForSelector('[data-testid="tx-toast"] .toast-success', { timeout: 90_000 });
+  await pause(2000);
+  mark("…and a second wallet takes the other side. No market maker needed.");
+  await pause(2500);
   // Switch to wallet B for the NO bet (fresh page state with B's burner)
   await page.evaluate((v) => window.localStorage.setItem("tailcall.burner.v1", v), B);
   await page.reload({ waitUntil: "networkidle" }).catch(() => {});
   await page.waitForSelector('[data-testid="place-bet"]', { timeout: 60_000 });
-  await page.click('[data-testid="burner-wallet"] button').catch(() => {});
+  await page.waitForSelector('[data-testid="burner-wallet"] button', { timeout: 30_000 });
+  await page.click('[data-testid="burner-wallet"] button');
+  await page.waitForSelector('[data-testid="airdrop-button"]', { timeout: 15_000 });
   await page.click('[data-testid="bet-no"]');
   await page.fill('[data-testid="bet-amount"]', "0.1");
   await page.click('[data-testid="place-bet"]');
@@ -116,6 +143,9 @@ try {
   mark("Deadline reached. Settlement reads the Pyth price.");
   await page.evaluate((v) => window.localStorage.setItem("tailcall.burner.v1", v), A);
   await page.reload({ waitUntil: "networkidle" }).catch(() => {});
+  await page.waitForSelector('[data-testid="burner-wallet"] button', { timeout: 30_000 });
+  await page.click('[data-testid="burner-wallet"] button');
+  await page.waitForSelector('[data-testid="airdrop-button"]', { timeout: 15_000 });
   await page.waitForSelector('[data-testid="settle-button"]:not([disabled])', { timeout: 240_000 });
   await pause(1500);
   await page.click('[data-testid="settle-button"]');

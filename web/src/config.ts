@@ -12,9 +12,11 @@ import { PublicKey } from "@solana/web3.js";
 /** Anchor's well-known example id — used ONLY as a clearly-marked placeholder. */
 export const PROGRAM_ID_PLACEHOLDER = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS";
 
-/** Deployed TailCall program id (devnet). Coordinator: replace on deploy. */
+/** Deployed TailCall program id (devnet, deployed 8 Dec 2026). */
+export const DEPLOYED_PROGRAM_ID = "2wx2Bi213GpfECSDFh1tY7kvsPTPHX9c7W2Wf52EnUFu";
+
 export const PROGRAM_ID_STRING =
-  (import.meta.env.VITE_PROGRAM_ID as string | undefined) ?? PROGRAM_ID_PLACEHOLDER;
+  (import.meta.env.VITE_PROGRAM_ID as string | undefined) ?? DEPLOYED_PROGRAM_ID;
 
 export const PROGRAM_ID = new PublicKey(PROGRAM_ID_STRING);
 
@@ -105,6 +107,24 @@ export const TOKEN_FEEDS: TokenFeed[] = [
     mint: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
     color: "#FF8FAB",
     fallbackPrice: 0.125,
+  },
+  {
+    symbol: "POPCAT",
+    pair: "POPCAT/USD",
+    name: "Popcat",
+    feedId: "b9312a7ee50e189ef045aa3c7842e099b061bd9bdc99ac645956c3b660dc8cce",
+    mint: "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr",
+    color: "#FFD166",
+    fallbackPrice: 0.09,
+  },
+  {
+    symbol: "MEW",
+    pair: "MEW/USD",
+    name: "cat in a dogs world",
+    feedId: "514aed52ca5294177f20187ae883cec4a018619772ddce41efcc36a6448f5d5d",
+    mint: "MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5",
+    color: "#8EC5FF",
+    fallbackPrice: 0.0011,
   },
 ];
 

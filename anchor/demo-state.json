@@ -1,0 +1,49 @@
+{
+  "programId": "2wx2Bi213GpfECSDFh1tY7kvsPTPHX9c7W2Wf52EnUFu",
+  "markets": [
+    {
+      "marketId": 1,
+      "market": "D6yChH9iuEu3NEpf3cUHbgQXTtaRSRUK1Byv1rGNSS4y",
+      "vault": "9FGQXvzYUARri7gBz5E3u47ZdhdKxiMM7nKuKAw5GztU",
+      "question": "Will SOL be up at least 1% in the next 3 minutes?",
+      "thresholdBps": 100,
+      "deadline": 1796697544,
+      "startPrice": "5962446883",
+      "startExponent": -8,
+      "createTx": "5k3Nv2U9GyrAmrKTFoQU8WPKiEQjhCW2kyX77bcRXGoRHNwwPQJAzwiXKyMNHeCS2MXR2NRdoRc5aHyaoMWgvzmx",
+      "betTxs": [
+        "3jyPbR6i8iz7NWRx1vXfWezsYcVs2SNEVSxqp72ydGbMGtrSEjxs3KdRGTeLoRxxRBzHVUZnSDaRbuvSH8T3Dsm4",
+        "2XC4XSYpLdA73z2dKFynBK1NEav3kGAKuxjQBdJUnknGead95zatmXzLJJoG5kKdVynySjRbSjhW5zp1fNqhZc2Z"
+      ],
+      "settle": {
+        "settleTx": "5Jy9vHKCSJLNs5yVnZxgCoyvchUvmmqp38r7GPRmwGZ2ACuMv1VUqs8R1SGMzM564FDGAYLMErnCaJuG7PqLmsVR",
+        "outcome": false,
+        "settlePrice": "5949550857",
+        "settleExponent": -8,
+        "publishTime": 1796697582,
+        "priceUpdateAccount": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+        "claims": [
+          {
+            "claimer": "67KYRA1uNCTQhPUDDJn6bfaXcB9YcAxA9pbcK4HDjRFr",
+            "tx": "DhYvyngUwX5X1UXskAb6z2k7vdf112o1sU48D8FoRx7J4mDsdtZ2NMtsMbHP7vMpGxmd2yoJzzGDee5rNwrLggi",
+            "payoutLamports": 100000000
+          }
+        ]
+      }
+    },
+    {
+      "marketId": 2,
+      "market": "6DYkQ3MJkhL69YUueDxrjB9gbNx14Jcm7dtSaYG3Eaym",
+      "vault": "5jo81HVaQR3MBo1FoUQtngoHgdh2XwxogfDHxLFsXab5",
+      "question": "Will SOL be up at least 20% in the next 24 hours?",
+      "thresholdBps": 2000,
+      "deadline": 1796783764,
+      "startPrice": "5962446883",
+      "startExponent": -8,
+      "createTx": "rz3Z5cW1XJuK6RP1AvzGwWyXB4cgvKi1vgmoKi9vCJzdKwHRm4RTt6UgXnmNQGQXbVg8apwGFNgzVDGJzrFeEmm",
+      "betTxs": [
+        "2i8fa2M9Ln1d58D8gdtXhPCCYtgqy9Kw9czjWXvP9ouNnrvYxJ6mbh8dAttBLXT2VURvCG1YfAJLQtfMYvqZLgSh"
+      ]
+    }
+  ]
+}

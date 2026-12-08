@@ -11,10 +11,69 @@
  *   (see anchorClient.settleMarket).
  */
 import { HermesClient } from "@pythnetwork/hermes-client";
-import { HERMES_URL, SETTLE_WINDOW_SECONDS } from "../config";
+import { Connection, PublicKey } from "@solana/web3.js";
+import { HERMES_URL, RPC_URL, SETTLE_WINDOW_SECONDS } from "../config";
 import type { LivePrice, PricePoint } from "../types";
 
 const hermes = new HermesClient(HERMES_URL, {});
+const readConnection = new Connection(RPC_URL, "confirmed");
+
+/**
+ * Pyth sponsored (push) price feed accounts on devnet: continuously updated
+ * PriceUpdateV2 accounts owned by the Pyth push oracle, one per feed at
+ * PDA([shard u16 LE = 0, feedId], pushOracle). These need no Hermes API key
+ * and are the primary price source; Hermes is the fallback / history source.
+ * SOL/USD derivation verified: -> 7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE.
+ */
+export const PYTH_PUSH_ORACLE = new PublicKey("pythWSnswVUd12oZpeFP8e9CVaEqJg25g1Vtc2biRsT");
+
+export function sponsoredFeedAccount(feedId: string): PublicKey {
+  const shard = Buffer.alloc(2);
+  shard.writeUInt16LE(0);
+  const feed = Buffer.from(feedId.replace(/^0x/, ""), "hex");
+  return PublicKey.findProgramAddressSync([shard, feed], PYTH_PUSH_ORACLE)[0];
+}
+
+export interface SponsoredPrice extends LivePrice {
+  account: PublicKey;
+  fullyVerified: boolean;
+}
+
+/** Parse a PriceUpdateV2 account's price message (Borsh layout per pyth-solana-receiver-sdk). */
+export function parsePriceUpdateV2(data: Buffer, expectedFeedId: string): SponsoredPrice | null {
+  if (data.length < 41 + 84) return null;
+  const level = data[40]; // 0 = Partial { num_signatures: u8 }, 1 = Full
+  const header = level === 0 ? 42 : 41;
+  if (data.length < header + 84) return null;
+  const feedId = data.subarray(header, header + 32).toString("hex");
+  if (feedId !== expectedFeedId.toLowerCase().replace(/^0x/, "")) return null;
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const price = view.getBigInt64(header + 32, true);
+  const conf = view.getBigUint64(header + 40, true);
+  const exponent = view.getInt32(header + 48, true);
+  const publishTime = Number(view.getBigInt64(header + 52, true));
+  return {
+    account: PublicKey.default,
+    fullyVerified: level === 1,
+    price: Number(price) * 10 ** exponent,
+    conf: Number(conf) * 10 ** exponent,
+    publishTime,
+    rawPrice: price.toString(),
+    exponent,
+  };
+}
+
+export async function fetchSponsoredPrice(
+  feedId: string,
+  connection: Connection = readConnection,
+): Promise<SponsoredPrice | null> {
+  const account = sponsoredFeedAccount(feedId);
+  const info = await connection.getAccountInfo(account, "confirmed");
+  if (!info) return null;
+  const parsed = parsePriceUpdateV2(info.data, feedId);
+  if (!parsed) return null;
+  return { ...parsed, account };
+}
 
 interface ParsedPrice {
   id: string;
@@ -34,21 +93,34 @@ function toLivePrice(p: ParsedPrice): LivePrice {
   };
 }
 
-/** Latest prices for a set of feed ids. Returns map feedId -> LivePrice. */
+/** Latest prices for a set of feed ids. Sponsored on-chain accounts first, Hermes fallback. */
 export async function fetchLatestPrices(feedIds: string[]): Promise<Map<string, LivePrice>> {
   const out = new Map<string, LivePrice>();
   if (feedIds.length === 0) return out;
-  const res = await hermes.getLatestPriceUpdates(feedIds, { parsed: true });
-  for (const p of (res.parsed ?? []) as ParsedPrice[]) {
-    out.set(p.id.toLowerCase(), toLivePrice(p));
+  const sponsored = await Promise.allSettled(feedIds.map((id) => fetchSponsoredPrice(id)));
+  sponsored.forEach((r, i) => {
+    if (r.status === "fulfilled" && r.value) out.set(feedIds[i].toLowerCase(), r.value);
+  });
+  const missing = feedIds.filter((id) => !out.has(id.toLowerCase()));
+  if (missing.length > 0) {
+    try {
+      const res = await hermes.getLatestPriceUpdates(missing, { parsed: true });
+      for (const p of (res.parsed ?? []) as ParsedPrice[]) {
+        out.set(p.id.toLowerCase(), toLivePrice(p));
+      }
+    } catch {
+      // Hermes unreachable (or API key required) — sponsored prices already cover what we have.
+    }
   }
   return out;
 }
 
 export async function fetchLatestPrice(feedId: string): Promise<LivePrice> {
+  const sponsored = await fetchSponsoredPrice(feedId).catch(() => null);
+  if (sponsored) return sponsored;
   const map = await fetchLatestPrices([feedId]);
   const hit = map.get(feedId.toLowerCase());
-  if (!hit) throw new Error(`Hermes returned no price for feed ${feedId}`);
+  if (!hit) throw new Error(`No Pyth price available for feed ${feedId} (sponsored account + Hermes both failed)`);
   return hit;
 }
 

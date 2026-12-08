@@ -1,0 +1,1 @@
+{"dependencies":{"@coral-xyz/anchor":"^0.32.1","@pythnetwork/pyth-solana-receiver":"^0.14.0","@solana/web3.js":"^1.98.0"},"devDependencies":{"@types/node":"^22.0.0","ts-node":"^10.9.2","typescript":"^5.7.0"},"name":"tailcall-anchor","private":true,"scripts":{"demo:devnet":"ts-node scripts/devnet-demo.ts","settle:devnet":"ts-node scripts/devnet-settle.ts"},"version":"0.1.0"}

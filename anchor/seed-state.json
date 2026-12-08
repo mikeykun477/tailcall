@@ -1,0 +1,99 @@
+{
+  "markets": [
+    {
+      "symbol": "BONK",
+      "question": "Will BONK be up at least 20% in the next 24 hours?",
+      "thresholdBps": 2000,
+      "deadline": 1796784457,
+      "market": "BxYL61HWpAc8n9fxkpa7d6PzXsgDkHfNw8hytuWXHGQi",
+      "startPrice": 0.0000023833,
+      "createTx": "24pSQuhYDpnuh62V29DK2ksPARW6v2atnQDqpmb4h2FXiDLQYmqYsf1vM4wfwDtSBMrxgHTDp1nPRVobMjBr4ght",
+      "betTxs": [
+        "4QVymZSGYhGnPqvFsiLNwtJbDHuPhFqytWn4PRt3Fzh6mw4iP6wHw2tgRkLUMcmkUhapcPa5ERKzCjyTYpymgUKJ",
+        "5AXeGkhGosyFsyvmNdu4ufrwUMFHDdx5fxpzddxzPk1P7JpcJ9939qdMcKuFrW68qiAFfDvA7idcgiPyZQFS7JCe"
+      ]
+    },
+    {
+      "symbol": "WIF",
+      "question": "Will WIF be up at least 15% in the next 24 hours?",
+      "thresholdBps": 1500,
+      "deadline": 1796784457,
+      "market": "EProAd7h121oDCZcfPYmzs9GCo3M4YuXzUNGiCgKXehD",
+      "startPrice": 0.13501147,
+      "createTx": "4CJVr4p7K94svqgjbwEDqe7ZHStbp5iL2Q7GU1sJuUKLDqzRXN9ow71nXp3nShQ4wGyagyyZaBpGRh4HK3RwpuxB",
+      "betTxs": [
+        "2peneouMDmEDETTLQsx52dmnuQuntjMybxf1RuwoHFhMoXEbEQWCnuHZSJ9mrQwsdSm3UgkFMDqnD6ygjhbzq3eF",
+        "4ta8Coz1t1mn413AHGBdr2qfxWeWhP9g9qWYQ8M11QFL9UfeNyvGvo7fiJsZ2ScXsuF6W3BcYxRdfLQW1fKgR99e"
+      ]
+    },
+    {
+      "symbol": "JUP",
+      "question": "Will JUP be up at least 10% in the next 24 hours?",
+      "thresholdBps": 1000,
+      "deadline": 1796784457,
+      "market": "77qe6oJUV7di5YZwjZWviWgV8bd6hmoWhDYBLf4bmZaX",
+      "startPrice": 0.20085041,
+      "createTx": "cCFi2DFE2Q6v1zynqRm9dzPukb45P87C7fGUio9pRNHzgbZTSEk1rDHMq6UmdAwNCZfYjMJMGpGeaZrHqYUapPv",
+      "betTxs": [
+        "46TG3g22Yigm6Nm82xfMDBNgm3ZmQBtLHRBp2ZS7hrkaFKxaCyZfMRaU4eeD8R2Kgb2Q45BMbSbuw28Rno8n6Hpf",
+        "3MLojhhx4niw28Ctg41xHGzcfSbtSVqQELXiZSTSGBA9ir95viKfaqmXPnfUyDqVDWTvd9q18hmTLUVqSJD9E6Ge"
+      ]
+    },
+    {
+      "symbol": "POPCAT",
+      "question": "Will POPCAT be up at least 25% in the next 24 hours?",
+      "thresholdBps": 2500,
+      "deadline": 1796784457,
+      "market": "8tFHD9hC77Kufmusax9xdSiQApnNRZr1P1EQgMkXCv7X",
+      "startPrice": 0.04705,
+      "createTx": "44jb9vHHz1kttmXTSuDDzJoeyGUkztAe5q1AhRFER9gU19u1gg9PkMB5zYmagy2VCr67qGF3cd4XMBkSYibAfoPJ",
+      "betTxs": [
+        "UT3hT5ywfku56tYCtFNXJE7MVEs5NJ7mQvSwGunoGyZBC7ZM8PMwmQPfeJ93i3GR3oibfZSiLE3Gexq7aAhW9P3",
+        "463YrJkUcJcQWT1vprUEHsazdsGwxkc5Gqeymt3kdnEesFyoKtPgEhorUpTH19KaMwR24ssgVdRXaQbQpHSJ6iB3"
+      ]
+    },
+    {
+      "symbol": "MEW",
+      "question": "Will MEW be up at least 30% in the next 24 hours?",
+      "thresholdBps": 3000,
+      "deadline": 1796784457,
+      "market": "Dxfo6EpdeXenJa6zZDeZCEBjQdTq3nv1QKNcf2k29G2h",
+      "startPrice": 0.00057457,
+      "createTx": "5xQfH38VNUj9d8cNrHjx8jpdoGsv88SfrkZXrCEQjcVDX35AaW9eVdiXnxUsNpJqMJ5j6TtGTZ9s8MhBVFa2XhaL",
+      "betTxs": [
+        "57wGW3iBpFwqHd4wXLdWvYnvWivg5c1P87wqrdNkkkecgne7Ti9WFo1Q7JTQSQMoJAfzjDzRUXBE1PxkLdgtSy67",
+        "G7WUMMBJFfvPoAgUZiqf2cq4vCm2zxMenexepipg8vLPrgZiEcsRB9sxXhv57FnaKoh6zBntXNDTFyZj63YZXFp"
+      ]
+    },
+    {
+      "symbol": "SOL",
+      "question": "Will SOL be down at least 5% in the next 6 hours?",
+      "thresholdBps": -500,
+      "deadline": 1796719657,
+      "market": "4fcwpJdRmjUPNLpbenziLxmDRUi5b8CBowydpAigMikx",
+      "startPrice": 59.186775170000004,
+      "createTx": "2D1fkyLV625rurYPHowKvK8Mot2q6NNoYJJdyGK3BacpDBMqZzCRDjB8yfhBQjFsRCzp9g97GjoxvFsEhjEPcGeF",
+      "betTxs": [
+        "58cQEADHuoQGG5a5ayiFXzD4RLmbYdgwDRJ13goQiFbAAUe2qMYnpZi8eWraihhCTHTuTafngNMNRaCqwp5inSjn",
+        "27nsUppV3kZuFRLuNoYYzde9R9z5VQTy9MH7PAtoK6mL3bZ2tESjbhXDU9dY4jEGbmx7GYFJrQRARoXFKh5vdESV"
+      ]
+    }
+  ],
+  "wallets": {
+    "deployer": "9eVA7Q65SkSuJaiPMaUS3A1jscfRYdwRkFK3E5Lz3UvH",
+    "bettorA": "445MDewACzbukAaMLwHLbaWsMKDSGVisrdNCsaUHDAEh",
+    "bettorB": "J1pUQSpyb7GruhApFfQYUHHpJ3KKNz1MxedoqDMegjMi",
+    "recordingA": "5kBFrxgAN4HKzG77c6KTyfBHpXMpsAmnX8yuUmU6dw6K",
+    "recordingB": "Hep1cRUWDjztsXXB5TtRKkPxQUqBS4tXh74PykuXhAkv"
+  },
+  "shortMarket": {
+    "market": "3J6DUYGGMituTRToQXK7kFr27KkdSTm13AYECpi2q7AM",
+    "deadline": 1796700245,
+    "startPrice": 59.3719364,
+    "createTx": "vGtUNHXG8ceNzwNiFSzsSqrZQk75XMY2vhJWjpGwRoiVWgT82dxveVKaRQoWaJ1h4xzzUPTyMtukhBQ12Ns33JL",
+    "betTxs": [
+      "3zreFE89azRp7qgB9Th4mw3QGfEFtQyDVMowv47pqsWdPXgvpyG4ZP66rsKEKvqWpoWw8rXsVSvv3Gwn26ufdnx6",
+      "5LjudgEaFzwj9So4HDXECq2gmaRKBkMjEqXeHSzk9Uhz3QvpyHfdq2Q4tfqWwWhU2fZztokjys56hYiviG4G2gna"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+[features]
+seeds = false
+skip-lint = false
+
+[programs.localnet]
+tailcall = "2wx2Bi213GpfECSDFh1tY7kvsPTPHX9c7W2Wf52EnUFu"
+
+[programs.devnet]
+tailcall = "2wx2Bi213GpfECSDFh1tY7kvsPTPHX9c7W2Wf52EnUFu"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "devnet"
+wallet = ".keys/deployer.json"
+
+[scripts]
+test = "cargo test --manifest-path programs/tailcall/Cargo.toml"
+
+[test.validator]
+startup_wait = 5000

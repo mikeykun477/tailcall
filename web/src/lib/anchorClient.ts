@@ -13,11 +13,11 @@
  *   The program validates publish_time ∈ [deadline, deadline + 3600].
  */
 import { AnchorProvider, BN, Program, type Idl } from "@coral-xyz/anchor";
-import { PublicKey, SystemProgram, type Connection, type Transaction, type VersionedTransaction } from "@solana/web3.js";
+import { PublicKey, SystemProgram, Transaction, type Connection, type VersionedTransaction } from "@solana/web3.js";
 import { PythSolanaReceiver } from "@pythnetwork/pyth-solana-receiver";
 import idl from "../idl/tailcall.json";
 import { PROGRAM_ID, feedById } from "../config";
-import { fetchSettlementUpdate } from "./pyth";
+import { fetchSettlementUpdate, fetchSponsoredPrice } from "./pyth";
 import type { MarketView, Outcome, PositionView, Side } from "../types";
 
 export interface WalletLike {
@@ -38,6 +38,46 @@ export function getProgram(connection: Connection, wallet: WalletLike): Program 
   // on deploy; override defensively so config.ts stays the single source.
   const idlWithAddress = { ...(idl as Idl), address: PROGRAM_ID.toBase58() } as Idl;
   return new Program(idlWithAddress, provider);
+}
+
+/**
+ * Send a transaction and confirm by HTTP polling (getSignatureStatuses).
+ * Anchor's default sendAndConfirm relies on a websocket signature
+ * subscription, which is fragile on some networks/RPC setups; polling is
+ * robust everywhere and confirms in ~1-2s on devnet.
+ */
+export async function sendAndConfirmPolling(
+  connection: Connection,
+  wallet: WalletLike,
+  tx: Transaction,
+): Promise<string> {
+  if (!wallet.publicKey || !wallet.signTransaction) throw new Error("Wallet cannot sign");
+  const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
+  tx.recentBlockhash = blockhash;
+  tx.feePayer = wallet.publicKey;
+  const signed = await wallet.signTransaction(tx);
+  const signature = await connection.sendRawTransaction(signed.serialize(), {
+    skipPreflight: false,
+  });
+  const deadlineMs = Date.now() + 90_000;
+  while (Date.now() < deadlineMs) {
+    const status = await connection.getSignatureStatuses([signature], {
+      searchTransactionHistory: true,
+    });
+    const s = status.value[0];
+    if (s) {
+      if (s.err) throw new Error(`Transaction failed: ${JSON.stringify(s.err)}`);
+      if (s.confirmationStatus === "confirmed" || s.confirmationStatus === "finalized") {
+        return signature;
+      }
+    }
+    const height = await connection.getBlockHeight("confirmed");
+    if (height > lastValidBlockHeight) {
+      throw new Error("Transaction expired before confirming — please retry");
+    }
+    await new Promise((r) => setTimeout(r, 1200));
+  }
+  throw new Error("Transaction did not confirm in time — check the explorer before retrying");
 }
 
 export function marketPda(creator: PublicKey, marketId: BN): PublicKey {
@@ -80,7 +120,8 @@ function decodeMarket(address: PublicKey, acc: any): MarketView {
   const startExponent = Number(acc.startExponent);
   const startPriceRaw = (acc.startPrice as BN).toString();
   const statusKey = Object.keys(acc.status ?? {})[0] ?? "open";
-  const outcomeKey = (Object.keys(acc.outcome ?? {})[0] ?? "none") as Outcome;
+  // Final IDL: outcome is Option<bool> (null until settled).
+  const outcome: Outcome = acc.outcome == null ? "none" : acc.outcome ? "yes" : "no";
   return {
     address: address.toBase58(),
     creator: (acc.creator as PublicKey).toBase58(),
@@ -88,7 +129,7 @@ function decodeMarket(address: PublicKey, acc: any): MarketView {
     question: String(acc.question),
     tokenMint: (acc.tokenMint as PublicKey).toBase58(),
     tokenSymbol: feed?.symbol ?? "???",
-    thresholdBps: (acc.thresholdBps as BN).toNumber(),
+    thresholdBps: Number(acc.thresholdBps),
     startPrice: Number(startPriceRaw) * 10 ** startExponent,
     startPriceRaw,
     startExponent,
@@ -97,7 +138,7 @@ function decodeMarket(address: PublicKey, acc: any): MarketView {
     poolYesSol: (acc.poolYes as BN).toNumber() / LAMPORTS_PER_SOL,
     poolNoSol: (acc.poolNo as BN).toNumber() / LAMPORTS_PER_SOL,
     status: statusKey === "settled" ? "settled" : "open",
-    outcome: outcomeKey,
+    outcome,
     totalClaimedSol: (acc.totalClaimed as BN).toNumber() / LAMPORTS_PER_SOL,
     isDemo: false,
   };
@@ -151,12 +192,12 @@ export async function createMarket(
   const marketId = new BN(Date.now());
   const market = marketPda(wallet.publicKey, marketId);
   const vault = vaultPda(market);
-  const signature = await (program.methods as any)
+  const tx = await (program.methods as any)
     .createMarket(
       marketId,
       input.question,
       new PublicKey(input.tokenMint),
-      new BN(input.thresholdBps),
+      input.thresholdBps,
       new BN(input.startPriceRaw),
       input.startExponent,
       new BN(input.deadline),
@@ -168,7 +209,8 @@ export async function createMarket(
       vault,
       systemProgram: SystemProgram.programId,
     })
-    .rpc();
+    .transaction();
+  const signature = await sendAndConfirmPolling(connection, wallet, tx);
   return { signature, market };
 }
 
@@ -183,16 +225,17 @@ export async function placeBet(
   const program = getProgram(connection, wallet);
   const market = new PublicKey(marketAddress);
   const lamports = new BN(Math.round(amountSol * LAMPORTS_PER_SOL));
-  return (program.methods as any)
+  const tx = await (program.methods as any)
     .placeBet(side === "yes" ? { yes: {} } : { no: {} }, lamports)
     .accounts({
-      user: wallet.publicKey,
+      bettor: wallet.publicKey,
       market,
-      position: positionPda(market, wallet.publicKey),
       vault: vaultPda(market),
+      position: positionPda(market, wallet.publicKey),
       systemProgram: SystemProgram.programId,
     })
-    .rpc();
+    .transaction();
+  return sendAndConfirmPolling(connection, wallet, tx);
 }
 
 /**
@@ -213,6 +256,43 @@ export async function settleMarket(
   const program = getProgram(connection, wallet);
   const marketPk = new PublicKey(market.address);
 
+  // Fast path: the sponsored Pyth price account is continuously updated and
+  // fully verified. If its publish_time is inside the settlement window,
+  // settle directly against it (no Hermes API key needed). This covers
+  // every on-time settle (within 1h after the deadline). The sponsored
+  // account ticks on its own cadence, so if its latest publish_time still
+  // predates the deadline we poll briefly until a post-deadline price lands.
+  let sponsored = await fetchSponsoredPrice(market.feedId, connection).catch(() => null);
+  const pollDeadlineMs = Date.now() + 120_000;
+  while (
+    sponsored &&
+    sponsored.fullyVerified &&
+    sponsored.publishTime < market.deadline &&
+    Date.now() < pollDeadlineMs
+  ) {
+    await new Promise((r) => setTimeout(r, 3000));
+    sponsored = (await fetchSponsoredPrice(market.feedId, connection).catch(() => null)) ?? sponsored;
+  }
+  if (
+    sponsored &&
+    sponsored.fullyVerified &&
+    sponsored.publishTime >= market.deadline &&
+    sponsored.publishTime <= market.deadline + 3600
+  ) {
+    const tx = await (program.methods as any)
+      .settle()
+      .accounts({
+        settler: wallet.publicKey,
+        market: marketPk,
+        priceUpdate: sponsored.account,
+      })
+      .transaction();
+    const signature = await sendAndConfirmPolling(connection, wallet, tx);
+    return { signature, publishTime: sponsored.publishTime, historical: false };
+  }
+
+  // Late settle: fetch a historical Hermes update at the deadline and post
+  // it through the Pyth Solana Receiver (requires Hermes access).
   const update = await fetchSettlementUpdate(market.feedId, market.deadline);
 
   const receiver = new PythSolanaReceiver({
@@ -241,7 +321,24 @@ export async function settleMarket(
   const signatures = await receiver.provider.sendAll(txs, { skipPreflight: true });
   const signature = signatures[signatures.length - 1];
   if (!signature) throw new Error("Settlement transaction batch returned no signature");
-  await connection.confirmTransaction(signature, "confirmed");
+  // HTTP-polling confirm (websocket subscriptions are fragile on some RPCs).
+  const deadlineMs = Date.now() + 90_000;
+  let confirmed = false;
+  while (Date.now() < deadlineMs) {
+    const status = await connection.getSignatureStatuses([signature], {
+      searchTransactionHistory: true,
+    });
+    const s = status.value[0];
+    if (s) {
+      if (s.err) throw new Error(`Settlement failed: ${JSON.stringify(s.err)}`);
+      if (s.confirmationStatus === "confirmed" || s.confirmationStatus === "finalized") {
+        confirmed = true;
+        break;
+      }
+    }
+    await new Promise((r) => setTimeout(r, 1200));
+  }
+  if (!confirmed) throw new Error("Settlement did not confirm in time — check the explorer");
   return { signature, publishTime: update.publishTime, historical: update.historical };
 }
 
@@ -253,15 +350,15 @@ export async function claimWinnings(
   if (!wallet.publicKey) throw new Error("Wallet not connected");
   const program = getProgram(connection, wallet);
   const market = new PublicKey(marketAddress);
-  return (program.methods as any)
+  const tx = await (program.methods as any)
     .claim()
     .accounts({
-      user: wallet.publicKey,
+      claimer: wallet.publicKey,
       market,
-      position: positionPda(market, wallet.publicKey),
       vault: vaultPda(market),
-      systemProgram: SystemProgram.programId,
+      position: positionPda(market, wallet.publicKey),
     })
-    .rpc();
+    .transaction();
+  return sendAndConfirmPolling(connection, wallet, tx);
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */

@@ -27,3 +27,7 @@ id.json
 # Test artifacts
 coverage/
 test-ledger/
+
+# Recording intermediates (final MP4 is committed + released)
+assets/raw-recording/
+dist-rec/
