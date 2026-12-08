@@ -159,7 +159,19 @@ export default function App() {
     setLoadingLive(true);
     try {
       const walletForRead: WalletLike = effectiveWallet ?? { publicKey: null };
-      const fetched = await fetchMarkets(connection, walletForRead);
+      // Retry transient RPC failures before falling back to Demo data —
+      // a single flaky getProgramAccounts should not hide live markets.
+      let fetched: MarketView[] | null = null;
+      let lastErr: unknown = null;
+      for (let attempt = 0; attempt < 3 && fetched === null; attempt++) {
+        try {
+          fetched = await fetchMarkets(connection, walletForRead);
+        } catch (e) {
+          lastErr = e;
+          await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+        }
+      }
+      if (fetched === null) throw lastErr instanceof Error ? lastErr : new Error("Live fetch failed");
       setLiveMarkets(fetched);
       setLiveError(null);
       if (effectiveWallet?.publicKey) {
