@@ -1,0 +1,10 @@
+TailCall — prediction markets for Solana's long tail
+Thousands of tokens. No market for your price call — until now.
+Connect a devnet wallet. Fees: fractions of a cent.
+Create a measurable question in under a minute. Settled by Pyth.
+Bet YES. The pool ratio is the live odds.
+A second wallet takes the other side. No market maker needed.
+Deadline reached. Settlement reads the Pyth price.
+Pyth fixes the result on-chain. Anyone can trigger it.
+Winners claim stake plus a proportional share of the pool.
+Built on Solana. Live on devnet today.
