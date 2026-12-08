@@ -1,0 +1,29 @@
+# Node / frontend
+node_modules/
+dist/
+build/
+.vite/
+*.local
+
+# Rust / Anchor
+target/
+.anchor/
+**/target/
+*.so
+
+# Keys & secrets — never commit
+.keys/
+*.keypair.json
+id.json
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Test artifacts
+coverage/
+test-ledger/
